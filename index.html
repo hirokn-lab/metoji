@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0e12">
+<title>メトジ</title>
+<style>
+  :root{--bg:#0d0e12;--card:#1a1c22;--line:#2a2d35;--text:#f2f3f5;--sub:#8b8f99;--accent:#3fb8a9;--accent2:#2a8f83;--warn:#f0a04b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+  body{display:flex;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .wrap{width:100%;max-width:440px;padding:40px 22px 28px;display:flex;flex-direction:column;gap:18px}
+  .logo{width:84px;height:84px;border-radius:22px;background:linear-gradient(160deg,#4fd1c1,#24897d);display:grid;place-items:center;margin:0 auto}
+  .logo svg{width:52px;height:52px}
+  h1{text-align:center;font-size:28px;letter-spacing:.04em}
+  .lead{text-align:center;color:var(--sub);font-size:14px;line-height:1.7}
+  .btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:700;color:#fff;background:var(--accent2);cursor:pointer}
+  .btn.ghost{background:var(--card);color:var(--text);font-weight:500;font-size:15px}
+  .card{background:var(--card);border-radius:14px;padding:16px}
+  .label{font-size:13px;color:var(--sub);font-weight:700;margin-bottom:8px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px;padding:6px 0}
+  .row input[type=range]{flex:1;accent-color:var(--accent)}
+  .row .v{min-width:52px;text-align:right;font-variant-numeric:tabular-nums;color:var(--accent)}
+  .hidden{display:none!important}
+  /* 見張り画面 */
+  .ringbox{position:relative;width:230px;height:230px;margin:6px auto 0}
+  .ringbox svg{position:absolute;inset:0;transform:rotate(-90deg)}
+  .ringbox .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .sec{font-size:60px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  .secu{font-size:13px;color:var(--sub);margin-top:6px}
+  .state{text-align:center;font-size:15px;color:var(--sub);min-height:22px}
+  .state b{color:var(--text)}
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .stat{background:var(--card);border-radius:12px;padding:12px 8px;text-align:center}
+  .stat .n{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+  .stat .t{font-size:11px;color:var(--sub);margin-top:4px}
+  .cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}
+  .cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .cam .meter{position:absolute;left:10px;right:10px;bottom:10px;height:6px;border-radius:3px;background:rgba(255,255,255,.2)}
+  .cam .meter i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--accent);width:0}
+  .cam .meter s{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff}
+  .note{font-size:12px;color:var(--sub);line-height:1.7;text-align:center}
+  /* 目を閉じて オーバーレイ */
+  #overlay{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 40%,#123a36 0%,#070809 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:30px;text-align:center;animation:fade .5s}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  #overlay .eye{width:120px;height:120px;animation:breath 4s ease-in-out infinite}
+  @keyframes breath{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  #overlay h2{font-size:34px;letter-spacing:.08em}
+  #overlay p{color:#a9b2b6;font-size:15px;line-height:1.8}
+  .bar{width:240px;height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s linear}
+  #overlay .skip{background:none;border:0;color:#6c7479;font-size:13px;margin-top:10px;text-decoration:underline;cursor:pointer}
+  .err{color:var(--warn);font-size:14px;text-align:center;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- はじめ画面 -->
+  <section id="home">
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 11c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5"/><path d="M6 14.2 4.6 16.4M12 15.6V18M18 14.2l1.4 2.2"/></svg></div>
+      <h1>メトジ</h1>
+      <p class="lead">カメラで目を見張って、<br>開きっぱなしが続いたら「目を閉じて」と知らせます。<br>映像はこの端末の中だけで処理され、どこにも送られません。</p>
+
+      <div class="card">
+        <div class="label">設定</div>
+        <div class="row"><span>この秒数 目を閉じなかったら知らせる</span></div>
+        <div class="row"><input id="sOpen" type="range" min="5" max="120" step="1"><span class="v" id="vOpen"></span></div>
+        <div class="row"><span>解除するのに閉じる秒数</span></div>
+        <div class="row"><input id="sClose" type="range" min="1" max="20" step="1"><span class="v" id="vClose"></span></div>
+        <div class="row"><span>音で知らせる</span><input id="sSound" type="checkbox" style="width:22px;height:22px;accent-color:var(--accent)"></div>
+      </div>
+
+      <button class="btn" id="startBtn">見張りをはじめる</button>
+      <p class="err hidden" id="err"></p>
+      <p class="note">ふつうのまばたきでもカウントはリセットされます。<br>「秒数」を短くするほど、まばたきを意識づける練習になります。</p>
+    </div>
+  </section>
+
+  <!-- 見張り画面 -->
+  <section id="watch" class="hidden">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="ringbox">
+        <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#22252c" stroke-width="6"/><circle id="ring" cx="50" cy="50" r="45" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="282.7" stroke-dashoffset="282.7"/></svg>
+        <div class="center"><div class="sec" id="sec">0</div><div class="secu">秒 開きっぱなし</div></div>
+      </div>
+      <div class="state" id="state">準備中…</div>
+      <div class="stats">
+        <div class="stat"><div class="n" id="bpm">–</div><div class="t">まばたき/分</div></div>
+        <div class="stat"><div class="n" id="longest">0</div><div class="t">最長(秒)</div></div>
+        <div class="stat"><div class="n" id="alerts">0</div><div class="t">今日の休憩</div></div>
+      </div>
+      <div class="cam" id="camBox">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="meter"><i id="meterFill"></i><s id="meterMark"></s></div>
+      </div>
+      <div class="row" style="font-size:13px;color:var(--sub)"><span>閉じた判定の感度</span><input id="sSens" type="range" min="0.2" max="0.8" step="0.02"><span class="v" id="vSens"></span></div>
+      <p class="note">バーは「目の閉じ具合」。白い線を超えると「閉じた」と判定します。<br>目を閉じてもバーが白線を超えないときは感度を左へ。</p>
+      <button class="btn ghost" id="testBtn">お知らせをためす</button>
+      <button class="btn ghost" id="stopBtn">やめる</button>
+    </div>
+  </section>
+</div>
+
+<div id="overlay" class="hidden">
+  <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="#4fd1c1" stroke-width="1.6" stroke-linecap="round"><path d="M3 11c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5"/><path d="M6 14.2 4.6 16.4M12 15.6V18M18 14.2l1.4 2.2"/></svg>
+  <h2>目を閉じて</h2>
+  <p id="ovMsg"></p>
+  <div class="bar"><i id="ovBar"></i></div>
+  <button class="skip" id="skipBtn">今回はスキップ</button>
+</div>
+
+<script type="module">
+import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/vision_bundle.mjs";
+
+const $ = id => document.getElementById(id);
+const DEF = { open: 20, close: 3, sound: true, sens: 0.45 };
+const cfg = Object.assign({}, DEF, JSON.parse(localStorage.getItem("metoji.cfg") || "{}"));
+const save = () => localStorage.setItem("metoji.cfg", JSON.stringify(cfg));
+
+function bindRange(el, vEl, key, fmt) {
+  el.value = cfg[key]; vEl.textContent = fmt(cfg[key]);
+  el.oninput = () => { cfg[key] = Number(el.value); vEl.textContent = fmt(cfg[key]); save(); };
+}
+bindRange($("sOpen"), $("vOpen"), "open", v => v + "秒");
+bindRange($("sClose"), $("vClose"), "close", v => v + "秒");
+bindRange($("sSens"), $("vSens"), "sens", v => Number(v).toFixed(2));
+$("sSound").checked = cfg.sound; $("sSound").onchange = e => { cfg.sound = e.target.checked; save(); };
+
+// 今日の休憩回数
+const todayKey = () => "metoji.day." + new Date().toLocaleDateString("sv");
+let alertsToday = Number(localStorage.getItem(todayKey()) || 0);
+$("alerts").textContent = alertsToday;
+
+// ---- 音 ----
+let ac;
+function tone(freq, dur, when = 0, vol = 0.18, type = "sine") {
+  if (!cfg.sound || !ac) return;
+  const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+const chimeAlert = () => { tone(659, 0.9); tone(523, 1.2, 0.35); };
+const chimeDone = () => { tone(523, 0.5); tone(659, 0.5, 0.15); tone(784, 0.9, 0.3); };
+const tick = () => tone(880, 0.12, 0, 0.06);
+
+// ---- カメラ & 顔検出 ----
+let landmarker, stream, running = false;
+const video = $("video");
+
+async function start() {
+  $("err").classList.add("hidden");
+  $("startBtn").disabled = true; $("startBtn").textContent = "読み込み中…";
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") await ac.resume();
+    tone(0, 0.01); // iOSの音声ロック解除
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    video.srcObject = stream; await video.play();
+    if (!landmarker) {
+      const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm");
+      const opts = d => ({ baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task", delegate: d }, runningMode: "VIDEO", numFaces: 1, outputFaceBlendshapes: true });
+      try { landmarker = await FaceLandmarker.createFromOptions(fs, opts("GPU")); }
+      catch { landmarker = await FaceLandmarker.createFromOptions(fs, opts("CPU")); }
+    }
+    $("home").classList.add("hidden"); $("watch").classList.remove("hidden");
+    try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+    reset(); running = true; loop();
+  } catch (e) {
+    console.error(e);
+    $("err").textContent = e.name === "NotAllowedError" ? "カメラが許可されませんでした。ブラウザの設定でカメラを許可してください。" : "はじめられませんでした: " + (e.message || e);
+    $("err").classList.remove("hidden");
+  } finally { $("startBtn").disabled = false; $("startBtn").textContent = "見張りをはじめる"; }
+}
+let wakeLock;
+function stop() {
+  running = false; stream?.getTracks().forEach(t => t.stop()); wakeLock?.release?.();
+  hideOverlay(); $("watch").classList.add("hidden"); $("home").classList.remove("hidden");
+}
+
+// ---- 状態 ----
+let openSince, closedSince, wasClosed, blinks, lastFaceAt, longest, alerting, lastChime, lastTick, lastT;
+function reset() {
+  const now = performance.now();
+  openSince = now; closedSince = null; wasClosed = false; blinks = []; lastFaceAt = now; longest = 0; alerting = false; lastChime = 0; lastTick = 0; lastT = -1;
+  $("longest").textContent = 0;
+}
+
+function closedScore(res) {
+  const bs = res.faceBlendshapes?.[0]?.categories; if (!bs) return null;
+  let l = 0, r = 0;
+  for (const c of bs) { if (c.categoryName === "eyeBlinkLeft") l = c.score; else if (c.categoryName === "eyeBlinkRight") r = c.score; }
+  return (l + r) / 2;
+}
+
+function loop() {
+  if (!running) return;
+  const now = performance.now();
+  if (video.readyState >= 2 && video.currentTime !== lastT) {
+    lastT = video.currentTime;
+    const res = landmarker.detectForVideo(video, now);
+    update(closedScore(res), now);
+  }
+  requestAnimationFrame(loop);
+}
+
+function update(score, now) {
+  const st = $("state");
+  const dt = now - (update.prev || now); update.prev = now;
+  if (score == null) {
+    // 顔が見えない間はカウントを止める(よそ見・離席)
+    openSince += dt;
+    if (now - lastFaceAt > 1500) st.textContent = "顔が見えません(一時停止中)";
+    if (alerting) $("ovMsg").textContent = "顔が見えません。カメラの前で目を閉じてください";
+    return;
+  }
+  lastFaceAt = now;
+  $("meterFill").style.width = Math.min(100, score * 100) + "%";
+  $("meterMark").style.left = cfg.sens * 100 + "%";
+  const closed = score >= cfg.sens;
+
+  if (closed && !wasClosed) { closedSince = now; blinks.push(now); }
+  if (!closed && wasClosed) { closedSince = null; openSince = now; }
+  wasClosed = closed;
+
+  blinks = blinks.filter(t => now - t < 60000);
+  $("bpm").textContent = blinks.length && (now - blinks[0] > 10000 || blinks.length > 3) ? blinks.length : "–";
+
+  if (alerting) {
+    const need = cfg.close * 1000;
+    const got = closed ? now - closedSince : 0;
+    $("ovBar").style.width = Math.min(100, got / need * 100) + "%";
+    if (closed) {
+      $("ovMsg").textContent = "そのまま…";
+      if (now - lastTick > 1000) { tick(); lastTick = now; }
+      if (got >= need) finishRest();
+    } else {
+      $("ovMsg").innerHTML = `${cfg.close}秒、目を閉じたら解除されます`;
+      if (now - lastChime > 6000) { chimeAlert(); navigator.vibrate?.([200, 100, 200]); lastChime = now; }
+    }
+    return;
+  }
+
+  const openSec = closed ? 0 : (now - openSince) / 1000;
+  if (openSec > longest) { longest = openSec; $("longest").textContent = Math.floor(longest); }
+  $("sec").textContent = Math.floor(openSec);
+  const p = Math.min(1, openSec / cfg.open);
+  $("ring").style.strokeDashoffset = 282.7 * (1 - p);
+  $("ring").style.stroke = p > 0.75 ? "var(--warn)" : "var(--accent)";
+  st.innerHTML = closed ? "<b>閉じてる</b>" : p > 0.75 ? "<b>そろそろ まばたき</b>" : "見張り中";
+  if (openSec >= cfg.open) showOverlay(now);
+}
+
+function showOverlay(now) {
+  alerting = true; lastChime = now; chimeAlert(); navigator.vibrate?.([200, 100, 200]);
+  $("ovBar").style.width = "0%"; $("ovMsg").textContent = `${cfg.close}秒、目を閉じたら解除されます`;
+  $("overlay").classList.remove("hidden");
+}
+function hideOverlay() { alerting = false; $("overlay").classList.add("hidden"); openSince = performance.now(); }
+function finishRest() {
+  chimeDone(); hideOverlay();
+  alertsToday++; localStorage.setItem(todayKey(), alertsToday); $("alerts").textContent = alertsToday;
+}
+
+$("startBtn").onclick = start;
+$("stopBtn").onclick = stop;
+$("testBtn").onclick = () => showOverlay(performance.now());
+$("skipBtn").onclick = hideOverlay;
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState === "visible" && running) { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {} openSince = performance.now(); }
+});
+</script>
+</body>
+</html>
